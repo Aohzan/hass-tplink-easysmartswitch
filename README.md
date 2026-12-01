@@ -5,6 +5,7 @@ The `tplink_easysmartswitch` integration allows you to get port information from
 
 You will get two sensors by input enabled with all attributes availables, and a button to restart the switch.
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
 ### Marketplace
@@ -16,6 +17,7 @@ Settings > Marketplace > Add from link > `Aohzan/hass-tplink-easysmartswitch` > 
 ### Manually
 
 Copy the `custom_components/tplink_easysmartswitch` folder into the config folder.
+<!-- ha-marketplace:exclude-end -->
 
 ## Configuration
 

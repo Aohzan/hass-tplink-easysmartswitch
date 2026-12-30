@@ -105,6 +105,14 @@ class EasySwitch:
         headers = {"Referer": f"{self._url}/Logout.htm"}
 
         try:
+            # Some firmwares (TL-SG1428PE 3.0) set the session cookie on the login
+            # page only, and accept a login without it but open no session. The
+            # status does not matter: logon.cgi tells whether the login works
+            async with self._session.get(
+                f"{self._url}/", timeout=self._timeout
+            ) as response:
+                await response.read()
+
             async with self._session.post(
                 f"{self._url}/logon.cgi",
                 data=data,

@@ -100,6 +100,7 @@ EXPECTED_PORTS = {
 @pytest.fixture
 def switch(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> EasySwitch:
     """Return a client of the switch with a mocked session."""
+    aioclient_mock.get(f"{URL}/", text=LOGIN_PAGE.format(code=0))
     return EasySwitch(
         "192.168.1.2", "admin", "secret", session=async_get_clientsession(hass)
     )
@@ -137,10 +138,14 @@ async def test_reboot_not_logged_in(
 
 
 async def test_login(switch: EasySwitch, aioclient_mock: AiohttpClientMocker) -> None:
-    """Test the credentials are posted to the switch."""
+    """Test the credentials are posted to the switch, after getting its login page."""
     aioclient_mock.post(f"{URL}/logon.cgi")
     assert await switch.login()
-    assert aioclient_mock.mock_calls[0][2] == {
+    assert [(call[0], str(call[1])) for call in aioclient_mock.mock_calls] == [
+        ("GET", f"{URL}/"),
+        ("POST", f"{URL}/logon.cgi"),
+    ]
+    assert aioclient_mock.mock_calls[1][2] == {
         "username": "admin",
         "password": "secret",
         "cpassword": "",
@@ -170,6 +175,30 @@ async def test_get_data(
     assert data.pop(TIMESTAMP)
     assert data == EXPECTED_PORTS
     assert switch.port_number == 2
+
+
+@pytest.mark.parametrize("status", [401, 404, 500])
+async def test_login_page_status_ignored(
+    switch: EasySwitch, aioclient_mock: AiohttpClientMocker, status: int
+) -> None:
+    """Test an HTTP error of the login page does not prevent the login."""
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(f"{URL}/", status=status)
+    aioclient_mock.post(f"{URL}/logon.cgi", text=LOGIN_PAGE.format(code=0))
+    assert await switch.login()
+
+
+@pytest.mark.parametrize("exception", [aiohttp.ClientError, TimeoutError])
+async def test_login_page_connection_errors(
+    switch: EasySwitch,
+    aioclient_mock: AiohttpClientMocker,
+    exception: type[Exception],
+) -> None:
+    """Test the connection errors and timeouts of the login page."""
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(f"{URL}/", exc=exception())
+    with pytest.raises(TpLinkSwitchCannotConnectError):
+        await switch.login()
 
 
 @pytest.mark.parametrize("code", [None, 0])
@@ -319,29 +348,46 @@ async def test_connection_errors(
         await switch.update_informations()
 
 
+@pytest.mark.parametrize("cookie_from_login_page", [False, True])
 @pytest.mark.usefixtures("socket_enabled")
-async def test_session_cookie(hass: HomeAssistant) -> None:
+async def test_session_cookie(
+    hass: HomeAssistant, cookie_from_login_page: bool
+) -> None:
     """Test the session cookie of the switch is kept although set by an IP address.
 
     The firmwares since 2023 answer the login page to the requests without the
-    cookie set by logon.cgi.
+    cookie set by logon.cgi, or by the login page on some models: logon.cgi then
+    opens no session without it, although it answers a successful login.
     """
     cookie = "tplink_0123456789abcdef"
+    logged_in = False
+
+    def login_page(*, set_cookie: bool) -> web.Response:
+        response = web.Response(text=LOGIN_PAGE.format(code=0))
+        if set_cookie:
+            response.set_cookie("H_P_SSID", cookie, max_age=600)
+        return response
+
+    async def root(request: web.Request) -> web.Response:
+        return login_page(set_cookie=cookie_from_login_page)
 
     async def logon(request: web.Request) -> web.Response:
-        response = web.Response(text=LOGIN_PAGE.format(code=0))
-        response.set_cookie("H_P_SSID", cookie, max_age=600)
-        return response
+        nonlocal logged_in
+        logged_in = (
+            not cookie_from_login_page or request.cookies.get("H_P_SSID") == cookie
+        )
+        return login_page(set_cookie=not cookie_from_login_page)
 
     def page(text: str) -> Callable[[web.Request], Awaitable[web.Response]]:
         async def handler(request: web.Request) -> web.Response:
-            if request.cookies.get("H_P_SSID") != cookie:
+            if not logged_in or request.cookies.get("H_P_SSID") != cookie:
                 return web.Response(text=LOGIN_PAGE.format(code=0))
             return web.Response(text=text)
 
         return handler
 
     app = web.Application()
+    app.router.add_get("/", root)
     app.router.add_post("/logon.cgi", logon)
     app.router.add_get("/SystemInfoRpm.htm", page(SYSTEM_INFO))
     app.router.add_get("/PortStatisticsRpm.htm", page(PORT_STATISTICS))

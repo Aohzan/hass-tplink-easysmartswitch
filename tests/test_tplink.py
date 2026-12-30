@@ -128,11 +128,14 @@ async def test_reboot(switch: EasySwitch, aioclient_mock: AiohttpClientMocker) -
     }
 
 
+@pytest.mark.parametrize("status", [200, 401])
 async def test_reboot_not_logged_in(
-    switch: EasySwitch, aioclient_mock: AiohttpClientMocker
+    switch: EasySwitch, aioclient_mock: AiohttpClientMocker, status: int
 ) -> None:
     """Test the login page answered to the reboot is detected."""
-    aioclient_mock.post(f"{URL}/reboot.cgi", text=LOGIN_PAGE.format(code=5))
+    aioclient_mock.post(
+        f"{URL}/reboot.cgi", status=status, text=LOGIN_PAGE.format(code=5)
+    )
     with pytest.raises(TpLinkSwitchNotLoggedInError):
         await switch.reboot()
 
@@ -274,18 +277,23 @@ async def test_page_http_errors(
     status: int,
     exception: type[Exception],
 ) -> None:
-    """Test only 401 and 403 on a page are authentication errors."""
+    """Test only 401 and 403 without login page are authentication errors."""
     aioclient_mock.get(f"{URL}/PortStatisticsRpm.htm", status=status)
     with pytest.raises(exception):
         await switch.get_data()
 
 
+@pytest.mark.parametrize(("status", "code"), [(200, 5), (401, 0), (401, 1)])
 async def test_not_logged_in(
-    switch: EasySwitch, aioclient_mock: AiohttpClientMocker
+    switch: EasySwitch, aioclient_mock: AiohttpClientMocker, status: int, code: int
 ) -> None:
-    """Test the login page answered with a 200 status is detected."""
-    aioclient_mock.get(f"{URL}/SystemInfoRpm.htm", text=LOGIN_PAGE.format(code=5))
-    aioclient_mock.get(f"{URL}/PortStatisticsRpm.htm", text=LOGIN_PAGE.format(code=5))
+    """Test the login page is a lost session, not an authentication error.
+
+    The TL-SG1024DE 3.0 answers it with a 401 status and the code of the last login.
+    """
+    page = LOGIN_PAGE.format(code=code)
+    aioclient_mock.get(f"{URL}/SystemInfoRpm.htm", status=status, text=page)
+    aioclient_mock.get(f"{URL}/PortStatisticsRpm.htm", status=status, text=page)
     with pytest.raises(TpLinkSwitchNotLoggedInError):
         await switch.update_informations()
     with pytest.raises(TpLinkSwitchNotLoggedInError):

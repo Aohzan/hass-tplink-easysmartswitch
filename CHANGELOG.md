@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.7.3](https://github.com/Aohzan/hass-tplink-easysmartswitch/compare/1.7.2...1.7.3) (2026-12-30)
+
+### Bug Fixes
+
+* install from the release archive ([#23](https://github.com/Aohzan/hass-tplink-easysmartswitch/issues/23)) ([b74db89](https://github.com/Aohzan/hass-tplink-easysmartswitch/commit/b74db89bca0f0d4d9d9ccb61a8fb13b8e3c59307))
+
 ## [1.7.2](https://github.com/Aohzan/hass-tplink-easysmartswitch/compare/1.7.1...1.7.2) (2026-12-30)
 
 ### Bug Fixes

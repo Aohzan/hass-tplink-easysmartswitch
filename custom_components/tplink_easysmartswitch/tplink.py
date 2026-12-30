@@ -24,9 +24,10 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 
-# HTTP statuses of a rejected authentication
+# HTTP statuses of a rejected authentication, unless with the login page
 AUTH_ERROR_STATUSES = (401, 403)
-# First value of logonInfo in the answer of logon.cgi: 0 is a successful login
+# Only the login page has a logonInfo. Its first value, in the answer of
+# logon.cgi, is the result of the login: 0 is a success
 LOGON_INFO = re.compile(r"logonInfo\s*=\s*new Array\(\s*(\d+)")
 LOGON_WRONG_CREDENTIALS = 1
 
@@ -144,8 +145,7 @@ class EasySwitch:
     async def _get_page(self, page: str, marker: str) -> BeautifulSoup:
         """Get a page of the switch, logged in.
 
-        The switch answers its login page, with a 200 status, when the session
-        expired or was taken by another login: the page must contain the marker.
+        The page must contain the marker.
         """
         text = await self._request("get", page)
         if marker not in text:
@@ -155,7 +155,12 @@ class EasySwitch:
     async def _request(
         self, method: str, page: str, data: dict[str, str] | None = None
     ) -> str:
-        """Request a page of the switch and return its text."""
+        """Request a page of the switch and return its text.
+
+        The switch answers its login page when the session expired or was taken by
+        another login, with a 200 or 401 status depending on the model: the
+        credentials are not rejected, a new login is needed.
+        """
         headers = {
             "Referer": f"{self._url}/",
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -171,13 +176,16 @@ class EasySwitch:
                 headers=headers,
                 timeout=self._timeout,
             ) as response:
+                text = await response.text(errors="replace")
+                if LOGON_INFO.search(text):
+                    raise TpLinkSwitchNotLoggedInError(f"Login page answered to {page}")
                 if response.status in AUTH_ERROR_STATUSES:
                     raise TpLinkSwitchInvalidAuthError(f"HTTP error {response.status}")
                 if response.status != 200:
                     raise TpLinkSwitchCannotConnectError(
                         f"HTTP error {response.status}"
                     )
-                return await response.text()
+                return text
         except TimeoutError as exception:
             raise TpLinkSwitchCannotConnectError("Timeout error") from exception
         except (aiohttp.ClientError, socket.gaierror) as exception:
@@ -299,13 +307,11 @@ class EasySwitch:
 
     async def reboot(self) -> None:
         """Reboot the switch, without saving its configuration."""
-        text = await self._request(
+        await self._request(
             "post",
             "reboot.cgi",
             data={"reboot_op": "reboot", "save_op": "false"},
         )
-        if LOGON_INFO.search(text):
-            raise TpLinkSwitchNotLoggedInError("Login page answered to reboot.cgi")
 
     async def close(self) -> None:
         """Close open client session."""

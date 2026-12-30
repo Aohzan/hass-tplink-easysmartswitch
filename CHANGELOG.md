@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.2](https://github.com/Aohzan/hass-tplink-easysmartswitch/compare/1.7.1...1.7.2) (2026-12-30)
+
+### Bug Fixes
+
+* do not take a lost session for rejected credentials ([b2904cb](https://github.com/Aohzan/hass-tplink-easysmartswitch/commit/b2904cbe6881896a2d029119683ccd1620ec90ef))
+* get the login page before logging in ([add9dc3](https://github.com/Aohzan/hass-tplink-easysmartswitch/commit/add9dc38db2df2aa4bb57ba8d7000f63224d2435)), closes [#21](https://github.com/Aohzan/hass-tplink-easysmartswitch/issues/21)
+
 ## [1.7.1](https://github.com/Aohzan/hass-tplink-easysmartswitch/compare/1.7.0...1.7.1) (2026-11-23)
 
 ### Bug Fixes

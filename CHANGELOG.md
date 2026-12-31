@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.7.4](https://github.com/Aohzan/hass-tplink-easysmartswitch/compare/1.7.3...1.7.4) (2026-12-31)
+
+### Bug Fixes
+
+* license the integration under the GPL 3.0 ([#24](https://github.com/Aohzan/hass-tplink-easysmartswitch/issues/24)) ([6e818a4](https://github.com/Aohzan/hass-tplink-easysmartswitch/commit/6e818a4dc3047d5bd466fb4cb1ebacd7d0a2a824))
+
 ## [1.7.3](https://github.com/Aohzan/hass-tplink-easysmartswitch/compare/1.7.2...1.7.3) (2026-12-30)
 
 ### Bug Fixes

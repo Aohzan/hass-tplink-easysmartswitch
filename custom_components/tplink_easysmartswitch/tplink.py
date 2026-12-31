@@ -1,5 +1,12 @@
 """Query the TP-Link Easy Smart Switch."""
 
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# Parts of this file, _parse_port_statistics in particular, are ported from
+# essstat (https://github.com/psmode/essstat), licensed under the GPL 3.0:
+# Copyright 2020, Peter Smode
+# Modified since 2022 by Matthieu Bourgain for this integration.
+
 import logging
 import re
 import socket

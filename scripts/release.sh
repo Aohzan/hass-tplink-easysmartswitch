@@ -19,3 +19,5 @@ python3 "${ROOT}/scripts/sync_requirements.py"
 
 echo "Creating release zip"
 cd "${CUSTOM_COMPONENT}" && zip "${ROOT}/release.zip" -r ./
+# The GPL requires a copy of the license with the program
+zip -j "${ROOT}/release.zip" "${ROOT}/LICENSE"

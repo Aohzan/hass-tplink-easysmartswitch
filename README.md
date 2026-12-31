@@ -54,6 +54,8 @@ type: entities
 
 ![Card example](lovelave-card-example.jpg)
 
-## Credits
+## Credits and license
 
-https://github.com/psmode/essstat
+The code that reads the port statistics is ported from [essstat](https://github.com/psmode/essstat), Copyright 2020, Peter Smode, licensed under the GPL 3.0.
+
+This integration is licensed under the [GPL 3.0](LICENSE) as well.
